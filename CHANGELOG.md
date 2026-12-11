@@ -1,3 +1,19 @@
+## [0.15.3] - 2026-12-11
+
+### 🐛 Bug Fixes
+
+- *(docker)* Build the auth-api package
+- *(ci)* Require a green image build before preparing a release
+
+### 📚 Documentation
+
+- Add the feature work checkpoint pointer
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* Merge master into develop after v0.15.2
+- Test on MongoDB 8.0 and require a database for DB-backed tests
+- Merge develop into ci/mongodb-tests
 ## [0.15.2] - 2026-11-20
 
 ### 🐛 Bug Fixes
