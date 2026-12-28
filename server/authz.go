@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"slices"
 
@@ -36,6 +37,60 @@ func setupAuthzHandlers(g *gin.Engine, cache *auth0.JWKSCache, config auth0.Conf
 	ensureUserResolver()
 
 	g.POST("/authz/check", func(c *gin.Context) { checkAuthz(c, cache, config) })
+	g.GET("/authz/me", func(c *gin.Context) { authzMe(c, cache, config) })
+}
+
+type authzMeResponse struct {
+	Sub    string   `json:"sub"`
+	Roles  []string `json:"roles"`
+	Denied bool     `json:"denied"`
+}
+
+// callerAccess reads the caller's role rows and whether any deny entry applies to them. A
+// variable so tests need no database or users-api.
+var callerAccess = func(ctx context.Context, subject, token string) ([]*models.UserRole, bool, error) {
+	p := ownPrincipal(ctx, subject, token)
+	rows, err := models.ListRolesFor(ctx, p)
+	if err != nil {
+		return nil, false, err
+	}
+	entries, err := models.ListDenyEntriesFor(ctx, p)
+	if err != nil {
+		return nil, false, err
+	}
+	return rows, len(entries) > 0, nil
+}
+
+// Read the caller's own roles.
+//
+//	@Summary		Read the caller's roles
+//	@Description	Returns the roles and denied flag of the bearer's own account, resolved as POST /authz/check resolves them (PADR-0042). Any subject in the request is ignored. A denied account still gets 200 with denied true.
+//	@Tags			authz
+//	@Produce		json
+//	@Param			Authorization	header		string	true	"Bearer <Auth0 access token>"
+//	@Success		200				{object}	authzMeResponse
+//	@Failure		401				{object}	authzErrorResponse
+//	@Router			/authz/me [get]
+func authzMe(c *gin.Context, cache *auth0.JWKSCache, config auth0.Config) {
+	token := bearerToken(c)
+	if token == "" {
+		invalidTokenResponse(c)
+		return
+	}
+	subject, err := verifyToken(c.Request.Context(), cache, token, config)
+	if err != nil {
+		logging.Logger.Warn("Token verification failed", "error", err.Error())
+		invalidTokenResponse(c)
+		return
+	}
+	rows, denied, err := callerAccess(c.Request.Context(), subject, token)
+	if err != nil {
+		logging.Logger.Error("Failed to look up the caller's access", "error", err.Error())
+		c.JSON(http.StatusInternalServerError, authzErrorResponse{Error: "query_failed"})
+		return
+	}
+	c.Header("Cache-Control", "private, no-store")
+	c.JSON(http.StatusOK, authzMeResponse{Sub: subject, Roles: effectiveRoles(rows), Denied: denied})
 }
 
 // Check whether a subject may access a service.

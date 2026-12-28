@@ -1,4 +1,11 @@
 definitions:
+  registry.Service:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
   server.authzAllowedResponse:
     properties:
       allowed:
@@ -29,6 +36,17 @@ definitions:
   server.authzErrorResponse:
     properties:
       error:
+        type: string
+    type: object
+  server.authzMeResponse:
+    properties:
+      denied:
+        type: boolean
+      roles:
+        items:
+          type: string
+        type: array
+      sub:
         type: string
     type: object
   server.denyEntryRequest:
@@ -415,11 +433,35 @@ paths:
       summary: Remove a role from a subject
       tags:
       - admin
+  /api/admin/services:
+    get:
+      description: The registered services, as {id, name}, for the deny-entry selector
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/registry.Service'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/vo.ErrorVO'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/vo.ErrorVO'
+      summary: List valid service names
+      tags:
+      - admin
   /authz/check:
     post:
       consumes:
       - application/json
-      description: 'Authorize a service request. Roles: user when the subject has no role rows; admin implies user; no other role implies user.'
+      description: 'Authorize a service request. Roles: user when the subject has
+        no role rows; admin implies user; no other role implies user.'
       parameters:
       - description: Bearer <Auth0 access token>
         in: header
@@ -444,6 +486,31 @@ paths:
           schema:
             $ref: '#/definitions/server.authzErrorResponse'
       summary: Authorize a service request
+      tags:
+      - authz
+  /authz/me:
+    get:
+      description: Returns the roles and denied flag of the bearer's own account,
+        resolved as POST /authz/check resolves them (PADR-0042). Any subject in the
+        request is ignored. A denied account still gets 200 with denied true.
+      parameters:
+      - description: Bearer <Auth0 access token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.authzMeResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/server.authzErrorResponse'
+      summary: Read the caller's roles
       tags:
       - authz
   /status/health:
