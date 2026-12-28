@@ -120,8 +120,8 @@ func TestAuthzMeIsNotCachedAcrossUsers(t *testing.T) {
 
 	rec := getMe(newMeRouter(t), "/authz/me", userBearer)
 
-	if got := rec.Header().Get("Cache-Control"); !strings.Contains(got, "private") {
-		t.Errorf("Cache-Control = %q, want private", got)
+	if got := rec.Header().Get("Cache-Control"); !strings.Contains(got, "private") || !strings.Contains(got, "no-store") {
+		t.Errorf("Cache-Control = %q, want private and no-store", got)
 	}
 }
 

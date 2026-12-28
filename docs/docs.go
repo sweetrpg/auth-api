@@ -571,7 +571,7 @@ const docTemplate = `{
         },
         "/authz/me": {
             "get": {
-                "description": "Returns the roles and denied flag of the bearer's own account, resolved as POST /authz/check resolves them (PADR-0042). Any subject in the request is ignored. A denied account still gets 200 with denied true.",
+                "description": "Returns the roles and denied flag of the bearer's own account, resolved as POST /authz/check resolves them (PADR-0042). denied is true when the caller has a deny entry for any service; POST /authz/check decides per service. Any subject in the request is ignored. A denied account still gets 200 with denied true.",
                 "produces": [
                     "application/json"
                 ],

@@ -49,22 +49,16 @@ type authzMeResponse struct {
 // callerAccess reads the caller's role rows and whether any deny entry applies to them. A
 // variable so tests need no database or users-api.
 var callerAccess = func(ctx context.Context, subject, token string) ([]*models.UserRole, bool, error) {
-	p := ownPrincipal(ctx, subject, token)
-	rows, err := models.ListRolesFor(ctx, p)
-	if err != nil {
-		return nil, false, err
-	}
-	entries, err := models.ListDenyEntriesFor(ctx, p)
-	if err != nil {
-		return nil, false, err
-	}
-	return rows, len(entries) > 0, nil
+	return models.AccessFor(ctx, ownPrincipal(ctx, subject, token))
 }
 
 // Read the caller's own roles.
 //
+//	denied is true if any deny entry applies to the caller, whatever the service, so the profile
+//	page can say the account is restricted. /authz/check, by contrast, answers per service.
+//
 //	@Summary		Read the caller's roles
-//	@Description	Returns the roles and denied flag of the bearer's own account, resolved as POST /authz/check resolves them (PADR-0042). Any subject in the request is ignored. A denied account still gets 200 with denied true.
+//	@Description	Returns the roles and denied flag of the bearer's own account, resolved as POST /authz/check resolves them (PADR-0042). denied is true when the caller has a deny entry for any service; POST /authz/check decides per service. Any subject in the request is ignored. A denied account still gets 200 with denied true.
 //	@Tags			authz
 //	@Produce		json
 //	@Param			Authorization	header		string	true	"Bearer <Auth0 access token>"
