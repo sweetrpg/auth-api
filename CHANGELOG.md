@@ -1,3 +1,19 @@
+## [0.16.0] - 2026-12-28
+
+### 🚀 Features
+
+- *(authz)* Add GET /authz/me for the caller's own roles
+
+### 🐛 Bug Fixes
+
+- *(authz)* State that denied covers any service; test the real lookup
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* Merge master into develop after v0.15.3
+- Prepare release workflows for the release environment
+- Tag releases on the master push only
+- Grant id-token to release and deploy workflow callers
 ## [0.15.3] - 2026-12-11
 
 ### 🐛 Bug Fixes
