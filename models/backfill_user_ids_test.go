@@ -84,3 +84,36 @@ func TestBackfillSetsUserIDOnLegacyRowsOnce(t *testing.T) {
 		t.Error("a sibling login should inherit the backfilled role")
 	}
 }
+
+// AccessFor is what GET /authz/me reads: the roles and any deny entry of the person, found
+// through either login, and denied whatever the service.
+func TestAccessForFollowsTheUserAndReportsAnyServiceDenial(t *testing.T) {
+	ctx := context.Background()
+	run := fmt.Sprintf("%d", time.Now().UnixNano())
+	user := "user-" + run
+	granted := Principal{Subject: "google-oauth2|" + run, UserID: user}
+	other := Principal{Subject: "github|" + run, UserID: user}
+	t.Cleanup(func() {
+		_, _ = database.Db.Collection(constants.UserRolesCollection).DeleteMany(ctx, bson.D{{Key: "user_id", Value: user}})
+		_, _ = database.Db.Collection(constants.ServiceDenyEntriesCollection).DeleteMany(ctx, bson.D{{Key: "user_id", Value: user}})
+	})
+	rows, denied, err := AccessFor(ctx, other)
+	if err != nil || len(rows) != 0 || denied {
+		t.Fatalf("before any grant: rows %d, denied %v, err %v", len(rows), denied, err)
+	}
+	if err := AddRole(ctx, granted, RoleEditor, "tester"); err != nil {
+		t.Fatal(err)
+	}
+	if err := AddDenyEntry(ctx, granted, "some-service", "tester"); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, denied, err = AccessFor(ctx, other)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].Role != RoleEditor || !denied {
+		t.Errorf("rows %d, denied %v, want the editor role and denied through the other login", len(rows), denied)
+	}
+}
