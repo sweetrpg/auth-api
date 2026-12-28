@@ -2,6 +2,11 @@
 
 Thanks for considering a contribution to `auth-api`.
 
+The [SweetRPG contribution policy](https://github.com/sweetrpg/.github/blob/master/CONTRIBUTING.md)
+applies to this repo. Read it first: it covers signing, commit messages, AI-assisted work, review,
+and credit. **All commits must be signed**, with a signature GitHub shows as Verified; we can't
+merge a PR without that. This file covers what is specific to `auth-api`.
+
 ## Branching
 
 This repo follows the sweetrpg platform's git-flow convention:
@@ -20,26 +25,16 @@ git push -u origin feature/my-change
 # open a PR: feature/my-change -> develop
 ```
 
-## Commit messages
-
-Use [Conventional Commits](https://www.conventionalcommits.org/):
-
-```
-<type>(<scope>): <description>
-```
-
 ## Running checks locally
 
 ```bash
-swift build
-swift test
-swift format lint --recursive --strict Sources Tests
+test -z "$(gofmt -l .)"
+go vet ./...
+go test -race ./...
 ```
 
-## Pull requests
-
-CI runs automatically on PRs targeting `develop`. Once checks pass and the PR is reviewed, it
-can be merged (auto-merge is enabled once required checks pass).
+The tests need a MongoDB: set `DB_URI`, for example
+`DB_URI=mongodb://localhost:27017/unit-tests`.
 
 ## Releases
 
