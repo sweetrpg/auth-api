@@ -487,6 +487,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/admin/services": {
+            "get": {
+                "description": "The registered services, as {id, name}, for the deny-entry selector",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "List valid service names",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/registry.Service"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/vo.ErrorVO"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/vo.ErrorVO"
+                        }
+                    }
+                }
+            }
+        },
         "/authz/check": {
             "post": {
                 "description": "Authorize a service request. Roles: user when the subject has no role rows; admin implies user; no other role implies user.",
@@ -523,6 +558,41 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/server.authzDeniedResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.authzErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/authz/me": {
+            "get": {
+                "description": "Returns the roles and denied flag of the bearer's own account, resolved as POST /authz/check resolves them (PADR-0042). denied is true when the caller has a deny entry for any service; POST /authz/check decides per service. Any subject in the request is ignored. A denied account still gets 200 with denied true.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authz"
+                ],
+                "summary": "Read the caller's roles",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003cAuth0 access token\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.authzMeResponse"
                         }
                     },
                     "401": {
@@ -576,6 +646,17 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "registry.Service": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "server.authzAllowedResponse": {
             "type": "object",
             "properties": {
@@ -622,6 +703,23 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "error": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.authzMeResponse": {
+            "type": "object",
+            "properties": {
+                "denied": {
+                    "type": "boolean"
+                },
+                "roles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "sub": {
                     "type": "string"
                 }
             }
